@@ -24,84 +24,22 @@ def get_weather(city="Delhi"):
         return "⚠️ मौसम जानकारी अभी उपलब्ध नहीं। कृपया दोबारा कोशिश करें।"
     except Exception as e:
         return f"Error: {str(e)}"
-
 def get_mandi_price(crop="Wheat", state="Uttar Pradesh"):
     try:
-        # Normalize input
         state = state.strip().title()
+        crop = crop.strip().title()
 
-        # All Indian states by language
-        bengali_states = ["West Bengal", "Tripura"]
-        telugu_states = ["Andhra Pradesh", "Telangana"]
-        tamil_states = ["Tamil Nadu"]
-        kannada_states = ["Karnataka"]
-        malayalam_states = ["Kerala"]
-        marathi_states = ["Maharashtra", "Goa"]
-        gujarati_states = ["Gujarat", "Dadra And Nagar Haveli", "Daman And Diu"]
-        odia_states = ["Odisha"]
-        assamese_states = ["Assam"]
+        bengali_states = ["West Bengal", "Tripura", "Assam"]
+        unit = "কুইন্টাল" if state in bengali_states else "क्विंटल"
 
-        # Unit based on state
-        if state in bengali_states or state in assamese_states:
-            unit = "কুইন্টাল"
-        elif state in telugu_states:
-            unit = "క్వింటాల్"
-        elif state in tamil_states:
-            unit = "குவிண்டால்"
-        elif state in kannada_states:
-            unit = "ಕ್ವಿಂಟಾಲ್"
-        elif state in malayalam_states:
-            unit = "ക്വിന്റൽ"
-        elif state in marathi_states:
-            unit = "क्विंटल"
-        elif state in gujarati_states:
-            unit = "ક્વિન્ટલ"
-        elif state in odia_states:
-            unit = "କ୍ୱିଣ୍ଟାଲ"
-        else:
-            unit = "क्विंटल"  # Hindi as default
-
-        # No price message based on state
-        if state in bengali_states or state in assamese_states:
-            no_price_msg = "কোনো মান্ডি মূল্য পাওয়া যায়নি"
-        elif state in telugu_states:
-            no_price_msg = "మండి ధరలు అందుబాటులో లేవు"
-        elif state in tamil_states:
-            no_price_msg = "மண்டி விலைகள் கிடைக்கவில்லை"
-        elif state in kannada_states:
-            no_price_msg = "ಮಂಡಿ ಬೆಲೆಗಳು ಲಭ್ಯವಿಲ್ಲ"
-        elif state in malayalam_states:
-            no_price_msg = "മണ്ടി വിലകൾ ലഭ്യമല്ല"
-        elif state in gujarati_states:
-            no_price_msg = "મંડી ભાવ ઉપલબ્ધ નથી"
-        elif state in odia_states:
-            no_price_msg = "ମଣ୍ଡି ମୂଲ୍ୟ ଉପଲବ୍ଧ ନାହିଁ"
-        else:
-            no_price_msg = "कोई मंडी भाव उपलब्ध नहीं"
-
-        # Header based on state
-        if state in bengali_states or state in assamese_states:
+        if state in bengali_states:
             header = f"🌾 **{crop} এর মান্ডি মূল্য ({state}):**\n\n"
-        elif state in telugu_states:
-            header = f"🌾 **{crop} మండి ధరలు ({state}):**\n\n"
-        elif state in tamil_states:
-            header = f"🌾 **{crop} மண்டி விலைகள் ({state}):**\n\n"
-        elif state in kannada_states:
-            header = f"🌾 **{crop} ಮಂಡಿ ಬೆಲೆಗಳು ({state}):**\n\n"
-        elif state in malayalam_states:
-            header = f"🌾 **{crop} മണ്ടി വിലകൾ ({state}):**\n\n"
-        elif state in marathi_states:
-            header = f"🌾 **{crop} चे मंडी भाव ({state}):**\n\n"
-        elif state in gujarati_states:
-            header = f"🌾 **{crop} ના મંડી ભાવ ({state}):**\n\n"
-        elif state in odia_states:
-            header = f"🌾 **{crop} ର ମଣ୍ଡି ମୂଲ୍ୟ ({state}):**\n\n"
         else:
             header = f"🌾 **{crop} के मंडी भाव ({state}):**\n\n"
 
-        # API call
+        # Using alternative free API
+        url = f"https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
         api_key = os.getenv("MANDI_API_KEY")
-        url = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
         params = {
             "api-key": api_key,
             "format": "json",
@@ -109,12 +47,18 @@ def get_mandi_price(crop="Wheat", state="Uttar Pradesh"):
             "filters[commodity]": crop,
             "filters[state]": state,
         }
-        response = requests.get(url, params=params, timeout=20)
+
+        session = requests.Session()
+        session.headers.update({
+            "User-Agent": "Mozilla/5.0",
+            "Accept": "application/json"
+        })
+        response = session.get(url, params=params, timeout=30)
         data = response.json()
         records = data.get("records", [])
 
         if not records:
-            return no_price_msg
+            return f"कोई मंडी भाव उपलब्ध नहीं ({crop}, {state})"
 
         result = header
         for r in records:
@@ -124,9 +68,10 @@ def get_mandi_price(crop="Wheat", state="Uttar Pradesh"):
 
     except requests.exceptions.Timeout:
         return (
-            "⚠️ मंडी API अभी धीमी है। नीचे दिए लिंक पर सीधे देखें:\n\n"
-            "🔗 [Agmarknet.gov.in](https://agmarknet.gov.in)\n\n"
-            "🔗 [data.gov.in](https://data.gov.in)"
+            f"⚠️ **{crop} ({state}) का मंडी भाव अभी उपलब्ध नहीं।**\n\n"
+            f"सीधे यहाँ देखें 👇\n\n"
+            f"🔗 [Agmarknet.gov.in](https://agmarknet.gov.in)\n\n"
+            f"🔗 [eNAM Portal](https://enam.gov.in/web/)"
         )
     except Exception as e:
         return f"Error: {str(e)}"
