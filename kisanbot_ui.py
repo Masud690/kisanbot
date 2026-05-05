@@ -18,10 +18,12 @@ st.set_page_config(
 def get_weather(city="Delhi"):
     try:
         url = f"https://wttr.in/{city}?format=3"
-        response = requests.get(url, timeout=5)
+        response = requests.get(url, timeout=20)
         return response.text
-    except:
-        return "मौसम जानकारी उपलब्ध नहीं"
+    except requests.exceptions.Timeout:
+        return "⚠️ मौसम जानकारी अभी उपलब्ध नहीं। कृपया दोबारा कोशिश करें।"
+    except Exception as e:
+        return f"Error: {str(e)}"
 
 def get_mandi_price(crop="Wheat", state="Uttar Pradesh"):
     try:
@@ -29,55 +31,18 @@ def get_mandi_price(crop="Wheat", state="Uttar Pradesh"):
         state = state.strip().title()
 
         # All Indian states by language
-        bengali_states = [
-            "West Bengal", "Tripura"
-        ]
-
-        hindi_states = [
-            "Uttar Pradesh", "Madhya Pradesh", "Bihar", "Rajasthan",
-            "Haryana", "Punjab", "Uttarakhand", "Jharkhand",
-            "Delhi", "Himachal Pradesh", "Chhattisgarh",
-            "Chandigarh", "Jammu And Kashmir", "Jammu & Kashmir"
-        ]
-
-        telugu_states = [
-            "Andhra Pradesh", "Telangana"
-        ]
-
-        tamil_states = [
-            "Tamil Nadu"
-        ]
-
-        kannada_states = [
-            "Karnataka"
-        ]
-
-        malayalam_states = [
-            "Kerala"
-        ]
-
-        marathi_states = [
-            "Maharashtra", "Goa"
-        ]
-
-        gujarati_states = [
-            "Gujarat", "Dadra And Nagar Haveli", "Daman And Diu"
-        ]
-
-        odia_states = [
-            "Odisha"
-        ]
-
-        punjabi_states = [
-            "Punjab"  # Punjabi script for Punjab specifically
-        ]
-
-        assamese_states = [
-            "Assam"
-        ]
+        bengali_states = ["West Bengal", "Tripura"]
+        telugu_states = ["Andhra Pradesh", "Telangana"]
+        tamil_states = ["Tamil Nadu"]
+        kannada_states = ["Karnataka"]
+        malayalam_states = ["Kerala"]
+        marathi_states = ["Maharashtra", "Goa"]
+        gujarati_states = ["Gujarat", "Dadra And Nagar Haveli", "Daman And Diu"]
+        odia_states = ["Odisha"]
+        assamese_states = ["Assam"]
 
         # Unit based on state
-        if state in bengali_states:
+        if state in bengali_states or state in assamese_states:
             unit = "কুইন্টাল"
         elif state in telugu_states:
             unit = "క్వింటాల్"
@@ -93,8 +58,6 @@ def get_mandi_price(crop="Wheat", state="Uttar Pradesh"):
             unit = "ક્વિન્ટલ"
         elif state in odia_states:
             unit = "କ୍ୱିଣ୍ଟାଲ"
-        elif state in assamese_states:
-            unit = "কুইন্টাল"
         else:
             unit = "क्विंटल"  # Hindi as default
 
@@ -146,7 +109,7 @@ def get_mandi_price(crop="Wheat", state="Uttar Pradesh"):
             "filters[commodity]": crop,
             "filters[state]": state,
         }
-        response = requests.get(url, params=params, timeout=5)
+        response = requests.get(url, params=params, timeout=20)
         data = response.json()
         records = data.get("records", [])
 
@@ -159,6 +122,12 @@ def get_mandi_price(crop="Wheat", state="Uttar Pradesh"):
 
         return result
 
+    except requests.exceptions.Timeout:
+        return (
+            "⚠️ मंडी API अभी धीमी है। नीचे दिए लिंक पर सीधे देखें:\n\n"
+            "🔗 [Agmarknet.gov.in](https://agmarknet.gov.in)\n\n"
+            "🔗 [data.gov.in](https://data.gov.in)"
+        )
     except Exception as e:
         return f"Error: {str(e)}"
 
@@ -213,7 +182,8 @@ with st.sidebar:
     st.subheader("🌦️ Weather")
     city = st.text_input("Enter City", value="Delhi")
     if st.button("Get Weather"):
-        weather = get_weather(city)
+        with st.spinner("Fetching weather..."):
+            weather = get_weather(city)
         st.success(weather)
 
     st.divider()
@@ -223,7 +193,8 @@ with st.sidebar:
     crop = st.text_input("Crop Name", value="Wheat")
     state = st.text_input("State", value="Uttar Pradesh")
     if st.button("Get Mandi Prices"):
-        prices = get_mandi_price(crop, state)
+        with st.spinner("Fetching mandi prices..."):
+            prices = get_mandi_price(crop, state)
         st.markdown(prices)
 
     st.divider()
