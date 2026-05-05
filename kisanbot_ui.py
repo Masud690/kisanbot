@@ -159,8 +159,8 @@ def get_mandi_price(crop="Wheat", state="Uttar Pradesh"):
 
         return result
 
-    except:
-        return "Mandi prices unavailable right now"
+    except Exception as e:
+        return f"Error: {str(e)}"
 
 def get_system_prompt(language):
     prompts = {
